@@ -672,7 +672,7 @@ func (d PacketData) Checksum() uint16 {
 // ChecksumAtOffset returns a checksum over the data payload of the packet
 // starting from offset.
 func (d PacketData) ChecksumAtOffset(offset int) uint16 {
-	return d.pk.buf.Checksum(offset)
+	return d.pk.buf.Checksum(d.pk.dataOffset() + offset)
 }
 
 // Range represents a contiguous subportion of a PacketBuffer.

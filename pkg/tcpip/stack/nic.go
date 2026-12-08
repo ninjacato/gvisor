@@ -772,7 +772,11 @@ func (n *nic) DeliverNetworkPacket(protocol tcpip.NetworkProtocolNumber, pkt *Pa
 		return
 	}
 
-	pkt.RXChecksumValidated = n.NetworkLinkEndpoint.Capabilities()&CapabilityRXChecksumOffload != 0
+	// A link endpoint that validates only some packets, for example the
+	// ones it coalesced, marks those itself.
+	if n.NetworkLinkEndpoint.Capabilities()&CapabilityRXChecksumOffload != 0 {
+		pkt.RXChecksumValidated = true
+	}
 
 	if n.deliverLinkPackets {
 		n.DeliverLinkPacket(protocol, pkt)
