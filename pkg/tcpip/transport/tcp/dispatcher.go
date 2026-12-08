@@ -18,6 +18,7 @@ import (
 	"encoding/binary"
 	"fmt"
 	"math/rand"
+	"runtime"
 	"time"
 
 	"golang.org/x/time/rate"
@@ -342,6 +343,17 @@ func (p *processor) start(wg *sync.WaitGroup) {
 				// requeue this endpoint for processing.
 				if !ep.segmentQueue.empty() && !ep.isOwnedByUser() {
 					p.epQ.enqueue(ep)
+					// The endpoint lock may be held by a goroutine that
+					// is runnable but not running, for example the
+					// waiter of a starvation-mode mutex handoff that
+					// has not set ownedByUser yet. On a runtime without
+					// preemption this loop would otherwise spin forever
+					// ahead of it in the run queue, so yield.
+					if ep.TryLock() {
+						ep.mu.Unlock()
+					} else {
+						runtime.Gosched()
+					}
 				}
 			}
 		}
